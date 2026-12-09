@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="BgBrush" Color="#121316"/>
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#1B1D22"/>
+  <SolidColorBrush x:Key="Surface2Brush" Color="#24272E"/>
+  <SolidColorBrush x:Key="BorderBrushTheme" Color="#3B404C"/>
+  <SolidColorBrush x:Key="ControlBorderBrush" Color="#6E7485"/>
+  <SolidColorBrush x:Key="TextBrush" Color="#F3F4F6"/>
+  <SolidColorBrush x:Key="TextMutedBrush" Color="#B2B8C4"/>
+  <SolidColorBrush x:Key="AccentBrush" Color="#F26522"/>
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#FF7838"/>
+  <SolidColorBrush x:Key="AccentOnBrush" Color="#121316"/>
+  <SolidColorBrush x:Key="AccentTextBrush" Color="#F26522"/>
+  <SolidColorBrush x:Key="OkBrush" Color="#34D399"/>
+  <SolidColorBrush x:Key="WarnBrush" Color="#F5B82E"/>
+  <SolidColorBrush x:Key="AlertBrush" Color="#F87171"/>
+  <SolidColorBrush x:Key="OkBgBrush" Color="#182C26"/>
+  <SolidColorBrush x:Key="WarnBgBrush" Color="#2C2617"/>
+  <SolidColorBrush x:Key="AlertBgBrush" Color="#2F1C1E"/>
+</ResourceDictionary>

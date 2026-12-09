@@ -1,0 +1,75 @@
+name: Build and Publish Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build Lite single-file EXE (requires .NET 9 Desktop Runtime)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dist | Out-Null
+          dotnet publish AlphaCheck.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish-lite
+          Copy-Item publish-lite\AlphaCheck.exe dist\AlphaCheck-win-x64-lite.exe
+
+      - name: Run built-in self-tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath (Resolve-Path 'dist\AlphaCheck-win-x64-lite.exe') -ArgumentList '--self-test','--root','.' -Wait -PassThru
+          if ($p.ExitCode -ne 0) {
+            $err = Join-Path $env:TEMP 'alphacheck-selftest-error.txt'
+            if (Test-Path $err) { Get-Content $err -Raw }
+            exit $p.ExitCode
+          }
+
+      - name: Build Standalone EXE (self-contained, no .NET install required)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish AlphaCheck.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish-standalone
+          Copy-Item README.md publish-standalone\README.md
+          Compress-Archive -Path publish-standalone\AlphaCheck.exe, publish-standalone\README.md -DestinationPath dist\AlphaCheck-win-x64-standalone.zip -Force
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $notes = @'
+          Rilis native desktop Windows (WPF .NET 9) untuk inspeksi kamera mirrorless Sony secara 100% offline, tanpa server lokal dan tanpa browser.
+
+          ### Pilihan Unduhan
+          - **AlphaCheck-win-x64-standalone.zip (Disarankan):** Langsung ekstrak dan klik ganda `AlphaCheck.exe` di Windows 10/11 64-bit tanpa perlu install .NET 9.
+          - **AlphaCheck-win-x64-lite.exe (~315 KB):** Ukuran sangat kecil, membutuhkan [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/9.0).
+
+          ### Fitur Utama
+          - Dekoder offline Sony MakerNotes `0x9050` (`Tag9050a/b/c/d`) untuk 49 bodi Sony E-Mount (NEX, A3000-A6700, A7/A7R/A7S/A7C, A9, A1, ZV, FX)
+          - Suhu kamera (`0x9403`), status baterai (`0x9406`), audit keaslian EXIF, dan pratinjau JPEG tertanam dari `.ARW`
+          - Uji sensor native (Hot/Stuck Pixel & Debu Sensor f/16-f/22 dengan high-pass lokal)
+          - Pemindai USB Sony (`VID 054C`) & kartu SD `DCIM`, editor metadata XMP aman, log servis lokal, dan cetak laporan QC ke PDF
+          '@
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+          gh release create $tag `
+            dist\AlphaCheck-win-x64-standalone.zip `
+            dist\AlphaCheck-win-x64-lite.exe `
+            --title "AlphaCheck $tag (Windows x64)" `
+            --notes-file release-notes.md
